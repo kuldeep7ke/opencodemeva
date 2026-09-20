@@ -11,7 +11,9 @@
   "scripts": {
     "validate": "node scripts/validate.mjs options",
     "test": "node scripts/test-cli.mjs",
-    "build": "npm run validate && npm pack"
+    "build": "npm run validate && npm pack",
+    "update:check": "node scripts/update-check.mjs",
+    "update:apply": "node scripts/update-check.mjs --apply"
   },
   "engines": {
     "node": ">=18"

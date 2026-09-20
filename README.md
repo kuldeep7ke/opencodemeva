@@ -211,7 +211,9 @@ src/                Node.js CLI installer
   installer.js     install/uninstall logic, backup, manifest
   merge.js         deep-merge (user config wins)
   paths.js         platform config-dir + memory-binary resolution
-scripts/            validate.mjs (bundle checks), test-cli.mjs (e2e tests)
+scripts/            validate.mjs (bundle checks), test-cli.mjs (e2e tests),
+                    update-check.mjs + update-state.json (upstream version watch)
+.github/workflows/  pages.yml (landing site), update-watch.yml (weekly version check)
 website/            static landing page (logo/favicon from the Meva family)
 install.ps1         Windows wrapper            install.sh   Ubuntu/Debian wrapper
 ```
@@ -222,6 +224,22 @@ install.ps1         Windows wrapper            install.sh   Ubuntu/Debian wrappe
 install, idempotent reinstall, user-config-wins merge, plugin union,
 uninstall restoring user config, and uninstall removing a config created on an
 empty install.
+
+### Update watch
+
+`scripts/update-check.mjs` tracks upstream versions of opencode and every
+bundled MCP server. The GitHub Actions workflow `.github/workflows/update-watch.yml`
+runs it weekly (and on `workflow_dispatch`); when something new is available it
+refreshes `scripts/update-state.json` and opens/updates an "Update watch" issue.
+When everything is caught up it closes the issue automatically.
+
+```bash
+npm run update:check   # show latest versions vs the baseline (exit 0 ok / 1 updates)
+npm run update:apply   # refresh the baseline after updating the bundle
+```
+
+The bundle intentionally uses floating npx versions, so the baseline is a
+"last checked against" marker — not a pin.
 
 ---
 

@@ -1,0 +1,53 @@
+name: Update Watch
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check for upstream updates
+        id: check
+        run: |
+          node scripts/update-check.mjs --json > /tmp/update-report.json
+          code=$?
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+          echo "title=$(node -e "console.log(require('/tmp/update-report.json').title)")" >> "$GITHUB_OUTPUT"
+
+      - name: Refresh baseline when updates found
+        if: steps.check.outputs.exit == '1'
+        run: |
+          node scripts/update-check.mjs --apply
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/update-state.json
+          git commit -m "chore: refresh update-watch baseline"
+          git push
+
+      - name: Close stale issue when all caught up
+        if: steps.check.outputs.exit == '0'
+        run: |
+          n=$(gh issue list --state open --search 'in:title "Update watch:"' --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -n "$n" ]; then
+            gh issue close "$n" --comment "All tracked components are up to date. Closing."
+          fi
+
+      - name: Create or update Update Watch issue
+        if: steps.check.outputs.exit == '1'
+        run: |
+          n=$(gh issue list --state open --search 'in:title "Update watch:"' --json number --jq '.[0].number' 2>/dev/null || true)
+          body=$(node -e "const r=require('/tmp/update-report.json'); console.log([r.summary,'',r.report,''].join('\n'))")
+          if [ -z "$n" ]; then
+            gh issue create --title "${{ steps.check.outputs.title }}" --body "$body"
+          else
+            gh issue comment "$n" --body "$body"
+          fi
