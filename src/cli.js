@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { install, uninstall, status, planInstall, mergedConfig, listBundleFiles, loadBundleConfig, loadUserConfig } from "./installer.js";
-import { opencodeConfigDir } from "./paths.js";
+import { opencodeConfigDir, isWindows } from "./paths.js";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -70,6 +71,22 @@ function printLogs(logs) {
   for (const l of logs) console.log(l);
 }
 
+function opencodeInstalled() {
+  const probe = isWindows() ? "where" : "which";
+  try {
+    execFileSync(probe, ["opencode"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function warnOpencodeRequired() {
+  console.log("\nWARNING: opencode is not installed (not found on PATH).");
+  console.log("This patch only configures opencode — the CLI itself must be installed first.");
+  console.log("Install opencode from the official site: https://opencode.ai/docs\n");
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   // --help/-h anywhere wins: never fall through into a live install prompt.
@@ -129,6 +146,7 @@ async function main() {
   if (cmd === "install") {
     if (args.dryRun) {
       console.log(`dry-run install into ${configDir}`);
+      if (!opencodeInstalled()) warnOpencodeRequired();
       const plan = planInstall({ configDir, overwrite: args.overwrite });
       const userCfg = loadUserConfig(configDir);
       const merged = mergedConfig(userCfg, loadBundleConfig());
@@ -140,8 +158,12 @@ async function main() {
     }
     if (!args.yes) {
       console.log(`This patches opencode config at:\n  ${configDir}\nIt adds agents, commands, skills, plugins, mcp, lsp options.\n`)
+      if (!opencodeInstalled()) warnOpencodeRequired();
       const ok = await confirm("Continue?");
       if (!ok) { console.log("aborted."); process.exit(1); }
+    }
+    else if (!opencodeInstalled()) {
+      warnOpencodeRequired();
     }
     const { logs, summary } = install({ configDir, overwrite: args.overwrite });
     printLogs(logs);
