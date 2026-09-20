@@ -115,6 +115,24 @@ a { text-decoration: none; color: inherit; }
 
 .hero-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 30px; }
 
+.release-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 16px;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.release-pill:hover { border-color: var(--accent); color: var(--accent-strong); }
+.release-ver { font-weight: 800; color: var(--accent-strong); }
+
 .stats-strip { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 34px; }
 .stats-strip strong { display: block; font-size: 1.55rem; font-weight: 800; letter-spacing: -0.03em; }
 .stats-strip span { color: var(--muted); font-size: 0.82rem; font-weight: 600; }
