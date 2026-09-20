@@ -241,6 +241,17 @@ npm run update:apply   # refresh the baseline after updating the bundle
 The bundle intentionally uses floating npx versions, so the baseline is a
 "last checked against" marker — not a pin.
 
+### Releases
+
+Tag `v*` and push — `.github/workflows/release.yml` validates, tests, packs
+`opencodemeva-<version>.tgz`, and publishes a GitHub Release with the tarball
+and auto-generated notes. You can also trigger the same job manually from the
+Actions tab (version is read from `package.json`).
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
 ---
 
 ## Contributing
