@@ -49,11 +49,16 @@ This patch adds curated opencode options grouped as:
 - **Reasoning** — `sequential-thinking` MCP, `brainstorming`, `council`,
   `deep-research`, `recursive-decision-ledger`, `plan-orchestrate`.
 - **SEO** — `@seo` agent, `seo` skill.
-- **MCP** — `context7`, `playwright`, `sequential-thinking`, plus optional
-  `memory`, `firecrawl`, `postgres` (disabled by default; enable in
-  `opencode.json` and provide required env vars — the installer auto-enables
-  `memory` when it finds the codebase-memory-mcp binary). Codebase-memory agents and
-  the `codebase-memory` skill use the `memory` MCP server when enabled.
+- **MCP** — `supabase`, `context7`, `grep`, `playwright`,
+  `sequential-thinking`, `github` (enabled; GitHub/context7/grep/supabase are
+  remote, playwright/sequential-thinking run via `npx`), plus optional
+  `memory`, `chrome-devtools`, `filesystem`, `firecrawl`, `postgres` (disabled
+  by default; enable in `opencode.json` and provide required env vars — the
+  installer auto-enables `memory` when it finds the codebase-memory-mcp
+  binary). Codebase-memory agents and the `codebase-memory` skill use the
+  `memory` MCP server when enabled. `github` uses the hosted GitHub MCP server
+  (`https://api.githubcopilot.com/mcp/`) with `GITHUB_PERSONAL_ACCESS_TOKEN`.
+  `supabase` uses `SUPABASE_ACCESS_TOKEN`.
 - **LSP** — `lsp: true` plus the `lsp-validation` skill.
 - **Plugins** — console-log-warning, dangerous-command-blocker, env-protection,
   notification, pr-helper, pre-commit-check, session-summary, tool-guardrails,

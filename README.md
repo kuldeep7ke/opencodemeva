@@ -21,7 +21,7 @@ installer that ships it (`src/`, `install.ps1`, `install.sh`).
 | **Commands** | 26 | `/code-review`, `/security`, `/design`, `/tdd`, `/plan`, `/go-build`, `/e2e`, `/checkpoint`, `/dev-loop`, ... |
 | **Skills** | 80 | framework patterns, design systems, image/video gen, reasoning, deep research, SEO, TDD, debugging, codebase-memory |
 | **Plugins** | 10 | console-log-warning, dangerous-command-blocker, env-protection, notification, pr-helper, pre-commit-check, session-summary, tool-guardrails, type-checker, cbm-augment |
-| **MCP servers** | 6 | context7, playwright, sequential-thinking (enabled); memory, firecrawl, postgres (disabled until configured) |
+| **MCP servers** | 11 | supabase, context7, grep, playwright, sequential-thinking, github (enabled); memory, chrome-devtools, filesystem, firecrawl, postgres (disabled until configured) |
 | **LSP** | on | `"lsp": true` |
 | **Instructions** | 1 | global `AGENTS.md` describing the pack and session rules |
 
