@@ -53,7 +53,7 @@ Everything lives in [`options/`](./options/) and is installed verbatim into
 
 ### Skills
 
-Framework patterns (Node, React, Next.js, Nuxt, Vue, Flutter, Django, Laravel,
+Framework patterns (Node, React, Next.js, Nuxt, Flutter, Django, Laravel,
 FastAPI, Spring Boot, Go, PostgreSQL, MySQL, Redis, Prisma, Docker), design
 (design-system, shadcn-ui, ui-styling, ui-ux-pro-max, theme-factory,
 banner/canvas design), image & video gen (imagegen-frontend-web/mobile,
@@ -213,7 +213,8 @@ src/                Node.js CLI installer
   paths.js         platform config-dir + memory-binary resolution
 scripts/            validate.mjs (bundle checks), test-cli.mjs (e2e tests),
                     update-check.mjs + update-state.json (upstream version watch)
-.github/workflows/  pages.yml (landing site), update-watch.yml (weekly version check)
+.github/workflows/  pages.yml (landing site), release.yml (tagged releases),
+                    update-watch.yml (weekly version check)
 website/            static landing page (logo/favicon from the Meva family)
 install.ps1         Windows wrapper            install.sh   Ubuntu/Debian wrapper
 ```
