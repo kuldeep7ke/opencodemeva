@@ -98,7 +98,7 @@ which operation needs headed mode instead of retrying with the flag.
 ```bash
 agent-desktop snapshot --app chrome.exe -i          # the dialog is a surface
 agent-desktop set-value '<ref>' 'D:\path\file.png'
-agent-desktop press '<ref>' return
+agent-desktop click '<open-ref>'                    # the dialog's Open button
 ```
 
 **Breakpoint checks on a real window**: `resize-window --width <n> --height <n>`,
