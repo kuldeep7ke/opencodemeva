@@ -5,6 +5,7 @@
     "@playwright/mcp": "0.0.82",
     "@modelcontextprotocol/server-sequential-thinking": "2026.8.31",
     "chrome-devtools-mcp": "1.9.0",
+    "agent-desktop": "1.4.1",
     "@modelcontextprotocol/server-filesystem": "2026.8.31",
     "firecrawl-mcp": "3.24.0",
     "@modelcontextprotocol/server-postgres": "0.6.2"

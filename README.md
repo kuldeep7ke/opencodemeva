@@ -19,9 +19,9 @@ installer that ships it (`src/`, `install.ps1`, `install.sh`).
 | --- | --- | --- |
 | **Agents** | 40 | planning, review, security, database, design, language agents (Node, Python, Go, Java, Laravel, Flutter), vibe testing, SEO, multimodal-looker, codebase-memory/scout/auditor |
 | **Commands** | 26 | `/code-review`, `/security`, `/design`, `/tdd`, `/plan`, `/go-build`, `/e2e`, `/checkpoint`, `/dev-loop`, ... |
-| **Skills** | 80 | framework patterns, design systems, image/video gen, reasoning, deep research, SEO, TDD, debugging, codebase-memory |
+| **Skills** | 81 | framework patterns, design systems, image/video gen, reasoning, deep research, SEO, TDD, debugging, codebase-memory, agent-desktop |
 | **Plugins** | 10 | console-log-warning, dangerous-command-blocker, env-protection, notification, pr-helper, pre-commit-check, session-summary, tool-guardrails, type-checker, cbm-augment |
-| **MCP servers** | 11 | supabase, context7, grep, playwright, sequential-thinking, github (enabled); memory, chrome-devtools, filesystem, firecrawl, postgres (disabled until configured) |
+| **MCP servers** | 12 | supabase, context7, grep, playwright, sequential-thinking, github (enabled); memory, chrome-devtools, agent-desktop, filesystem, firecrawl, postgres (disabled until configured) |
 | **LSP** | on | `"lsp": true` |
 | **Instructions** | 1 | global `AGENTS.md` describing the pack and session rules |
 
@@ -61,6 +61,37 @@ algorithmic-art, ui-demo), reasoning (deep-research, council, brainstorming,
 plan-orchestrate, recursive-decision-ledger), testing (tdd-workflow, e2e,
 vibe-testing, writing-tests), and methodology (systematic-debugging,
 verification-before-completion, search-first).
+
+### Desktop automation
+
+`agent-desktop` gives opencode computer use without screenshots or vision: it
+reads the OS accessibility tree (AX on macOS, UI Automation on Windows, AT-SPI
+on Linux), returns JSON with a ref per actionable element, and acts on that ref.
+The `agent-desktop` skill carries the observe → act → verify loop, ref and
+staleness rules, headless-by-default policy, and safety notes.
+
+It covers the layer below the browser: native file and save dialogs, window
+geometry for layout checks, clipboard, desktop notifications, and driving a
+desktop app itself. Web page content still belongs to `playwright` /
+`chrome-devtools`.
+
+The MCP server ships **disabled**, because it can operate the whole desktop and
+needs an OS permission grant. Enable it in `opencode.json`, then restart
+opencode:
+
+```jsonc
+"agent-desktop": {
+  "type": "local",
+  "command": ["npx", "-y", "agent-desktop", "mcp"],
+  "enabled": true
+}
+```
+
+Verify the machine with `agent-desktop status` (platform, permissions,
+supported surfaces). macOS needs Accessibility plus Screen Recording for
+capture; Windows needs an interactive session with sufficient integrity for the
+target app; Linux needs the target's desktop session and a reachable AT-SPI
+bus.
 
 ### Plugins
 
@@ -165,6 +196,9 @@ always wins.**
   found on the machine at install time, the installer enables it with the
   machine's own path — never a hardcoded one. Your personal `memory` server is
   never touched.
+- `agent-desktop` ships disabled and the installer never enables it. Turning on
+  desktop control stays an explicit, per-machine choice because it pairs with an
+  OS accessibility permission grant.
 
 ## Uninstall
 
@@ -205,7 +239,7 @@ options/            The curated patch bundle (the product)
   opencode.json     portable bundle config (plugins, MCP, permissions, lsp)
   AGENTS.md         global instructions installed with the pack
   agents/          40 agents         commands/   26 commands
-  skills/          80 skills         plugins/    10 TS plugins
+  skills/          81 skills         plugins/    10 TS plugins
 src/                Node.js CLI installer
   cli.js           CLI entry (install/uninstall/status/validate)
   installer.js     install/uninstall logic, backup, manifest

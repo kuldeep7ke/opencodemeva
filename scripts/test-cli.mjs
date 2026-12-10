@@ -22,6 +22,8 @@ const cfg1 = JSON.parse(readFileSync(path.join(tmp, "opencode.json"), "utf8"));
 assert(cfg1.lsp === true, "lsp enabled by bundle");
 assert(Array.isArray(cfg1.plugin) && cfg1.plugin.length === 10, "10 bundle plugins merged");
 assert(cfg1.mcp?.context7, "context7 mcp added");
+assert(cfg1.mcp?.["agent-desktop"]?.enabled === false, "agent-desktop mcp ships disabled");
+assert(existsSync(path.join(tmp, "skills", "agent-desktop", "SKILL.md")), "agent-desktop skill installed");
 assert(existsSync(path.join(tmp, "agents", "architect.md")), "agent file installed");
 
 // 2. Idempotent reinstall.

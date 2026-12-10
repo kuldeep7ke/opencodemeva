@@ -41,6 +41,10 @@ This patch adds curated opencode options grouped as:
   PostgreSQL, Docker).
 - **Vibe coding** — `@vibe-tester`, `/checkpoint`, `/dev-loop`,
   `vibe-app-audit`, `vibe-testing`, `visual-dev-loop`.
+- **Desktop automation** — `agent-desktop` MCP (`desktop_*` tools) and the
+  `agent-desktop` skill: operate native apps through accessibility refs,
+  handle OS file/save dialogs, resize windows for layout checks, and read or
+  dismiss desktop notifications.
 - **Design** — `@designer`, `/design`, `design`, `design-system`,
   `ui-styling`, `frontend-design`, `shadcn-ui`, `theme-factory`.
 - **Image generation** — `imagegen-frontend-web`, `imagegen-frontend-mobile`,
@@ -52,11 +56,14 @@ This patch adds curated opencode options grouped as:
 - **MCP** — `supabase`, `context7`, `grep`, `playwright`,
   `sequential-thinking`, `github` (enabled; GitHub/context7/grep/supabase are
   remote, playwright/sequential-thinking run via `npx`), plus optional
-  `memory`, `chrome-devtools`, `filesystem`, `firecrawl`, `postgres` (disabled
-  by default; enable in `opencode.json` and provide required env vars — the
-  installer auto-enables `memory` when it finds the codebase-memory-mcp
-  binary). Codebase-memory agents and the `codebase-memory` skill use the
-  `memory` MCP server when enabled. `github` uses the hosted GitHub MCP server
+  `memory`, `chrome-devtools`, `agent-desktop`, `filesystem`, `firecrawl`,
+  `postgres` (disabled by default; enable in `opencode.json` and provide
+  required env vars — the installer auto-enables `memory` when it finds the
+  codebase-memory-mcp binary). Codebase-memory agents and the
+  `codebase-memory` skill use the `memory` MCP server when enabled.
+  `agent-desktop` adds `desktop_*` tools for native apps and OS dialogs; it
+  needs the `agent-desktop` CLI plus an accessibility permission grant, and the
+  `agent-desktop` skill documents the loop, refs, and safety rules. `github` uses the hosted GitHub MCP server
   (`https://api.githubcopilot.com/mcp/`) with `GITHUB_PERSONAL_ACCESS_TOKEN`.
   `supabase` uses `SUPABASE_ACCESS_TOKEN`.
 - **LSP** — `lsp: true` plus the `lsp-validation` skill.
