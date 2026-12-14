@@ -1,13 +1,13 @@
 {
-  "updated": "2026-09-20T06:26:13.078Z",
-  "opencode": "v1.18.31",
+  "updated": "2026-12-14T05:53:21.002Z",
+  "opencode": "v2.5.1",
   "mcp": {
-    "@playwright/mcp": "0.0.82",
-    "@modelcontextprotocol/server-sequential-thinking": "2026.8.31",
-    "chrome-devtools-mcp": "1.9.0",
+    "@playwright/mcp": "0.0.87",
+    "@modelcontextprotocol/server-sequential-thinking": "2.2.1",
+    "chrome-devtools-mcp": "1.16.0",
     "agent-desktop": "1.4.1",
-    "@modelcontextprotocol/server-filesystem": "2026.8.31",
-    "firecrawl-mcp": "3.24.0",
+    "@modelcontextprotocol/server-filesystem": "2.4.3",
+    "firecrawl-mcp": "3.43.1",
     "@modelcontextprotocol/server-postgres": "0.6.2"
   }
 }

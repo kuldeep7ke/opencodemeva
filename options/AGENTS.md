@@ -49,7 +49,8 @@ This patch adds curated opencode options grouped as:
   `ui-styling`, `frontend-design`, `shadcn-ui`, `theme-factory`.
 - **Image generation** — `imagegen-frontend-web`, `imagegen-frontend-mobile`,
   `banner-design`, `canvas-design`, `algorithmic-art`.
-- **Video generation** — `ui-demo` (record UI demo videos), `notebooklm`.
+- **Video** — `ui-demo` (record UI demo videos), `notebooklm`, `video-editing`,
+  `remotion-video-creation`, `manim-video`.
 - **Reasoning** — `sequential-thinking` MCP, `brainstorming`, `council`,
   `deep-research`, `recursive-decision-ledger`, `plan-orchestrate`.
 - **SEO** — `@seo` agent, `seo` skill.
@@ -70,7 +71,18 @@ This patch adds curated opencode options grouped as:
 - **Plugins** — console-log-warning, dangerous-command-blocker, env-protection,
   notification, pr-helper, pre-commit-check, session-summary, tool-guardrails,
   type-checker, cbm-augment (auto-augments `grep`/`glob` with codebase-memory
-  graph hits).
+  graph hits). They are written once for both opencode runtimes through
+  `plugins/lib/compat.ts`; the shell tool is `bash` on 1.x and `shell` on 2.x, and
+  a tool result can only be rewritten on 1.x, so `cbm-augment` adds no context on
+  2.x.
+- **Code health and context** — `code-tour`, `click-path-audit`,
+  `agent-architecture-audit`, `production-audit`, `contract-first`,
+  `conventional-commit-review`, `intent-driven-development`, `frontend-a11y`,
+  `context-budget`, `token-budget-advisor`. Use `@code-explorer` to map an
+  unfamiliar area, `@silent-failure-hunter` for swallowed errors,
+  `@performance-optimizer`, `@type-design-analyzer` and `@comment-analyzer` for
+  design review, and `/review-pr` or `/aside` for reviewing a diff or parking an
+  off-topic note.
 
 ## 5. MCP usage
 
