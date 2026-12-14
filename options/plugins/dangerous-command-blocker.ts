@@ -1,4 +1,4 @@
-import type { Plugin } from "@opencode-ai/plugin"
+import { dualPlugin, isShellTool } from "./lib/compat.ts"
 
 const DANGEROUS_COMMANDS = [
   /rm\s+-rf\s+[\/~]/,
@@ -26,32 +26,38 @@ const WARNINGS = [
   { pattern: /aws\s+.*delete/, message: 'Deleting AWS resources' },
 ]
 
-const plugin: Plugin = async (context) => {
-  return {
-    "tool.execute.before": async (input, output) => {
-      if (input.tool !== 'bash') return
+function inspect(label: string, source: string) {
+  if (!source) return
 
-      const args = (output.args ?? {}) as Record<string, any>
-      const command = typeof args.command === 'string' ? args.command : ''
-      if (!command) return
+  for (const pattern of DANGEROUS_COMMANDS) {
+    if (pattern.test(source)) {
+      throw new Error(
+        `Dangerous ${label} blocked: "${source.slice(0, 50)}..."\n` +
+        `This could cause irreversible damage.`
+      )
+    }
+  }
 
-      for (const pattern of DANGEROUS_COMMANDS) {
-        if (pattern.test(command)) {
-          throw new Error(
-            `🚫 Dangerous command blocked: "${command.slice(0, 50)}..."\n` +
-              `This command could cause irreversible damage.`
-          )
-        }
-      }
-
-      for (const { pattern, message } of WARNINGS) {
-        if (pattern.test(command)) {
-          console.warn(`⚠️  Warning: ${message}`)
-          console.warn(`   Command: ${command.slice(0, 80)}`)
-        }
-      }
-    },
+  for (const { pattern, message } of WARNINGS) {
+    if (pattern.test(source)) {
+      console.warn(`Warning: ${message}`)
+      console.warn(`  Source: ${source.slice(0, 80)}`)
+    }
   }
 }
 
-export default plugin
+export default dualPlugin("opencodemeva.dangerous-command-blocker", {
+  before: async (tool, args) => {
+    // The shell tool is `bash` on opencode 1.x and `shell` on 2.x.
+    if (isShellTool(tool)) {
+      inspect("command", typeof args.command === 'string' ? args.command : '')
+      return
+    }
+
+    // opencode 2.x code mode can call the shell from inside `code`, so a
+    // shell-only guard is bypassable. Scan the program text as well.
+    if (tool === 'execute') {
+      inspect("code-mode program", typeof args.code === 'string' ? args.code : '')
+    }
+  },
+})

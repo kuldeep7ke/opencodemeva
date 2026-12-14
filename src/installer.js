@@ -122,8 +122,13 @@ export function mergedConfig(userConfig, bundleConfig) {
     base.mcp = out;
   }
 
-  // plugin: union of both lists, bundle entries first (they are installed).
-  base.plugin = mergePluginArrays(bundleConfig.plugin, userConfig.plugin);
+  // plugin: union of both lists so a user's explicit entries survive. The bundle
+  // itself no longer lists plugins: opencode 1.x and 2.x both auto-discover
+  // files under ~/.config/opencode/plugins/, and 2.x skips array entries that
+  // name a file instead of a directory.
+  const pluginUnion = mergePluginArrays(bundleConfig.plugin, userConfig.plugin);
+  if (pluginUnion.length) base.plugin = pluginUnion;
+  else delete base.plugin;
 
   return base;
 }
@@ -146,21 +151,50 @@ export function patchMemoryBinary(cfg) {
   return cfg;
 }
 
-export function planInstall({ configDir = opencodeConfigDir(), overwrite = false } = {}) {
+export function planInstall({ configDir = opencodeConfigDir(), overwrite = false, owned = {} } = {}) {
   const actions = [];
   const bundleFiles = listBundleFiles();
   for (const src of bundleFiles) {
     const rel = path.relative(OPTS_DIR, src);
     const dest = path.join(configDir, rel);
     const exists = fs.existsSync(dest);
-    const same = exists && hash(fs.readFileSync(dest)) === hash(fs.readFileSync(src));
-    if (exists && !same) {
-      actions.push({ kind: overwrite ? "overwrite" : "skip", rel, src, dest, exists: true });
+    const srcHash = hash(fs.readFileSync(src));
+    if (!exists) {
+      actions.push({ kind: "copy", rel, src, dest, exists: false, srcHash });
+      continue;
+    }
+    const destHash = hash(fs.readFileSync(dest));
+    if (destHash === srcHash) {
+      actions.push({ kind: "same", rel, src, dest, exists: true, srcHash });
+      continue;
+    }
+    // Distinguish a re-install of our own older file from a file the user owns
+    // or edited. Only "ours" may be replaced without saying so out loud.
+    const ours = owned[rel] && owned[rel] === destHash ? "ours" : owned[rel] ? "ours-edited" : "user";
+    if (ours === "ours") {
+      actions.push({ kind: "update", rel, src, dest, exists: true, srcHash, ownership: ours });
+    } else if (overwrite) {
+      actions.push({ kind: "overwrite", rel, src, dest, exists: true, srcHash, ownership: ours });
     } else {
-      actions.push({ kind: exists && same ? "same" : "copy", rel, src, dest, exists });
+      actions.push({ kind: "skip", rel, src, dest, exists: true, srcHash, ownership: ours });
     }
   }
   return actions;
+}
+
+// Files this pack installed on a previous run that the current bundle no longer
+// ships. Removing them keeps an upgrade from leaving dead agents behind, and an
+// exact hash match guarantees we never delete something the user edited.
+export function planRetire({ configDir = opencodeConfigDir(), owned = {} } = {}) {
+  const bundleRels = new Set(listBundleFiles().map((f) => path.relative(OPTS_DIR, f)));
+  const stale = [];
+  for (const [rel, sha] of Object.entries(owned)) {
+    if (bundleRels.has(rel)) continue;
+    const dest = path.join(configDir, rel);
+    if (!fs.existsSync(dest)) continue;
+    stale.push({ rel, dest, modified: hash(fs.readFileSync(dest)) !== sha });
+  }
+  return stale;
 }
 
 export function install({ configDir = opencodeConfigDir(), overwrite = false, backup = true, dryRun = false } = {}) {
@@ -225,13 +259,17 @@ export function install({ configDir = opencodeConfigDir(), overwrite = false, ba
     log(`AGENTS.md: ${fs.existsSync(path.join(configDir, "AGENTS.md")) ? "exists (keep)" : "would install"}`);
   }
 
-  // 3. Copy curated option files.
-  const actions = planInstall({ configDir, overwrite });
-  let copied = 0, skipped = 0, overwritten = 0;
+  // 3. Copy curated option files. `owned` is the previous run's record of what we
+  // installed and with which bytes, which is what makes ownership checkable.
+  const owned = prevManifest && prevManifest.contents ? prevManifest.contents : {};
+  const actions = planInstall({ configDir, overwrite, owned });
+  let copied = 0, skipped = 0, overwritten = 0, updated = 0;
   for (const a of actions) {
     if (a.kind === "skip") {
       skipped++;
-      log(`skip (user file kept): ${a.rel}`);
+      log(a.ownership === "ours-edited"
+        ? `skip (you edited this file, keeping it): ${a.rel}`
+        : `skip (user file kept): ${a.rel}`);
     } else if (a.kind === "same") {
       log(`already present: ${a.rel}`);
     } else {
@@ -247,29 +285,51 @@ export function install({ configDir = opencodeConfigDir(), overwrite = false, ba
         fs.mkdirSync(path.dirname(a.dest), { recursive: true });
         fs.copyFileSync(a.src, a.dest);
       }
-      if (a.kind === "overwrite") overwritten++;
-      else copied++;
-      log(`${a.kind === "overwrite" ? "overwrite" : "copy"}: ${a.rel}`);
+      if (a.kind === "overwrite") {
+        overwritten++;
+        log(`overwrite (${a.ownership === "user" ? "file we did not install" : "changed since install"}): ${a.rel}`);
+      } else if (a.kind === "update") {
+        updated++;
+        log(`update: ${a.rel}`);
+      } else {
+        copied++;
+        log(`copy: ${a.rel}`);
+      }
     }
+  }
+
+  // 3b. Retire files a previous version of the pack installed and this one dropped.
+  const stale = planRetire({ configDir, owned });
+  let retired = 0;
+  for (const s of stale) {
+    if (s.modified) {
+      log(`kept (you edited a file the pack dropped): ${s.rel}`);
+      continue;
+    }
+    if (!dryRun) fs.rmSync(s.dest, { force: true });
+    retired++;
+    log(`retire (removed from pack): ${s.rel}`);
   }
 
   // 4. Write manifest for clean uninstall. Merge with any previous manifest
   // so reinstalls accumulate (never truncate) and the first install's
   // hadUserConfig/backup stay authoritative for uninstall decisions.
   if (!dryRun) {
-    const files = actions.filter((a) => a.kind === "copy" || a.kind === "overwrite").map((a) => a.rel);
-    if (agentsInstalled) files.push("AGENTS.md");
-    const prev = prevManifest;
-    const prevFiles = prev?.files;
-    if (!agentsInstalled && Array.isArray(prevFiles) && prevFiles.includes("AGENTS.md")) files.push("AGENTS.md");
-    const mergedFiles = [...new Set([...(Array.isArray(prevFiles) ? prevFiles : []), ...files])];
+    const written = actions.filter((a) => a.kind !== "skip");
+    const contents = { ...owned };
+    for (const a of written) contents[a.rel] = a.srcHash;
+    for (const s of stale) if (!s.modified) delete contents[s.rel];
+    const files = [...new Set([...(Array.isArray(prevManifest?.files) ? prevManifest.files : []), ...written.map((a) => a.rel)])]
+      .filter((rel) => rel in contents);
+    if (agentsInstalled && !files.includes("AGENTS.md")) files.push("AGENTS.md");
     const manifest = {
-      version: 1,
+      version: 2,
       installedAt: new Date().toISOString(),
       target: configDir,
-      backup: restoredOnUninstall ?? prev?.backup ?? null,
-      hadUserConfig: prev ? prev.hadUserConfig : hadUserConfigBefore,
-      files: mergedFiles,
+      backup: restoredOnUninstall ?? prevManifest?.backup ?? null,
+      hadUserConfig: prevManifest ? prevManifest.hadUserConfig : hadUserConfigBefore,
+      files,
+      contents,
     };
     fs.writeFileSync(manifestPath(configDir), JSON.stringify(manifest, null, 2) + "\n");
     log(`wrote manifest ${manifestPath(configDir)}`);
@@ -281,6 +341,8 @@ export function install({ configDir = opencodeConfigDir(), overwrite = false, ba
     copied,
     skipped,
     overwritten,
+    updated,
+    retired,
     totals: { agents: COPY_DIRS.length },
   };
   return { logs, summary, plan: actions };
@@ -373,4 +435,54 @@ export function status(configDir = opencodeConfigDir()) {
     hasConfig: fs.existsSync(cfgFile),
     manifest: fs.existsSync(mp) ? readManifest(configDir) : null,
   };
+}
+
+/**
+ * Compare what the pack recorded at install time with what is on disk now.
+ * Reports drift in both directions plus anything the bundle ships that this
+ * target never received, without changing anything.
+ */
+export function doctor(configDir = opencodeConfigDir()) {
+  const manifest = readManifest(configDir);
+  const report = { configDir, installed: Boolean(manifest), missing: [], modified: [], unrecorded: [], notInstalled: [], notes: [] };
+  if (!manifest) {
+    report.notes.push("no manifest: this config dir was never installed to by opencodemeva");
+    report.ok = false;
+    return report;
+  }
+
+  const contents = manifest.contents || {};
+  for (const [rel, sha] of Object.entries(contents)) {
+    const dest = path.join(configDir, rel);
+    if (!fs.existsSync(dest)) report.missing.push(rel);
+    else if (hash(fs.readFileSync(dest)) !== sha) report.modified.push(rel);
+  }
+
+  // Listed as installed but absent from the ownership record: an install made
+  // before hashes existed, so those bytes cannot be classified either way.
+  for (const rel of manifest.files || []) {
+    if (!(rel in contents) && fs.existsSync(path.join(configDir, rel))) report.unrecorded.push(rel);
+  }
+
+  const bundleRels = listBundleFiles().map((f) => path.relative(OPTS_DIR, f));
+  for (const rel of bundleRels) {
+    if (rel in contents) continue;
+    if (!fs.existsSync(path.join(configDir, rel))) report.notInstalled.push(rel);
+  }
+
+  let cfg = {};
+  try {
+    cfg = loadUserConfig(configDir);
+  } catch (e) {
+    report.notes.push(`opencode.json unreadable: ${e.message}`);
+  }
+  const fileEntries = [...(cfg.plugin || []), ...(cfg.plugins || [])].filter(
+    (p) => typeof p === "string" && p.startsWith("./plugins/") && !p.endsWith("/")
+  );
+  if (fileEntries.length) {
+    report.notes.push(`${fileEntries.length} plugin entries name files; opencode 2.x wants directories and discovers plugins/ by itself`);
+  }
+
+  report.ok = !report.missing.length && !report.notInstalled.length;
+  return report;
 }

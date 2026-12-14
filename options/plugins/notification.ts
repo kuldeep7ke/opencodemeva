@@ -7,10 +7,13 @@
  * Installation:
  * 1. Copy to .opencode/plugin/notification.ts
  * 2. Add to opencode.json: { "plugin": ["./plugin/notification.ts"] }
+ *
+ * Loads on opencode 1.x and 2.x through the shared compat layer; see
+ * plugins/lib/compat.ts for the runtime differences it hides.
  */
 
-import type { Plugin } from "@opencode-ai/plugin"
 import { spawn } from "node:child_process"
+import { dualPlugin, isSessionEnd } from "./lib/compat.ts"
 
 // Configuration
 const CONFIG = {
@@ -43,32 +46,7 @@ function showToast(title: string, body: string) {
   child.on("error", () => {})
 }
 
-const plugin: Plugin = async (context) => {
-  const sessionStartTimes = new Map<string, number>()
-
-  return {
-    event: async (input) => {
-      const event = input.event
-
-      if (event.type === "session.created") {
-        sessionStartTimes.set(event.properties.info.id, Date.now())
-        return
-      }
-
-      if (event.type !== "session.idle") return
-
-      const startTime = sessionStartTimes.get(event.properties.sessionID)
-      if (startTime === undefined) return
-      sessionStartTimes.delete(event.properties.sessionID)
-
-      const duration = Date.now() - startTime
-      if (duration < CONFIG.minDuration) return
-
-      const title = CONFIG.includeTitle ? "OpenCode session complete" : "OpenCode"
-      showToast(title, `Session finished in ${formatDuration(duration)}`)
-    },
-  }
-}
+const sessionStartTimes = new Map<string, number>()
 
 function formatDuration(ms: number): string {
   const seconds = Math.floor(ms / 1000)
@@ -84,4 +62,27 @@ function formatDuration(ms: number): string {
   return `${seconds}s`
 }
 
-export default plugin
+export default dualPlugin("opencodemeva.notification", {
+  event: async (event) => {
+    const props = event.properties ?? {}
+
+    if (event.type === "session.created") {
+      // 1.x nests the session record, 2.x may only carry the id.
+      const id = props.info?.id ?? props.sessionID
+      if (typeof id === "string") sessionStartTimes.set(id, Date.now())
+      return
+    }
+
+    if (!isSessionEnd(event)) return
+
+    const startTime = sessionStartTimes.get(props.sessionID)
+    if (startTime === undefined) return
+    sessionStartTimes.delete(props.sessionID)
+
+    const duration = Date.now() - startTime
+    if (duration < CONFIG.minDuration) return
+
+    const title = CONFIG.includeTitle ? "OpenCode session complete" : "OpenCode"
+    showToast(title, `Session finished in ${formatDuration(duration)}`)
+  },
+})

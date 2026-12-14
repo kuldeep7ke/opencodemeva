@@ -4,13 +4,12 @@
  * Prevents accidental exposure of sensitive environment files.
  * Blocks read/write operations on .env files and other sensitive configs.
  *
- * Installation:
- * 1. Copy to .opencode/plugin/env-protection.ts
- * 2. Add to opencode.json: { "plugin": ["./plugin/env-protection.ts"] }
+ * Loads on opencode 1.x and 2.x through the shared compat layer; see
+ * plugins/lib/compat.ts for the runtime differences it hides.
  */
 
-import type { Plugin } from "@opencode-ai/plugin"
 import * as path from "path"
+import { contentOf, dualPlugin, isShellTool, pathOf } from "./lib/compat.ts"
 
 // Patterns for sensitive files
 const SENSITIVE_PATTERNS = [
@@ -55,7 +54,7 @@ const SECRET_PATTERNS = [
   /-----BEGIN (RSA |DSA |EC )?PRIVATE KEY-----/,
 ]
 
-const BASH_SECRET_COMMANDS = [
+const SHELL_SECRET_COMMANDS = [
   /cat\s+.*\.env/,
   /echo\s+.*\$\{?[A-Z_]*KEY/i,
   /echo\s+.*\$\{?[A-Z_]*SECRET/i,
@@ -64,58 +63,54 @@ const BASH_SECRET_COMMANDS = [
   /export\s+.*=.*["'][^"']{20,}["']/,
 ]
 
-const plugin: Plugin = async (context) => {
-  return {
-    "tool.execute.before": async (input, output) => {
-      const args = (output.args ?? {}) as Record<string, any>
+export default dualPlugin("opencodemeva.env-protection", {
+  before: async (tool, args) => {
+    const target = pathOf(args)
 
-      // Check read operations
-      if (input.tool === 'read' && args.filePath) {
-        if (isSensitiveFile(String(args.filePath))) {
+    // Check read operations
+    if (tool === 'read' && target) {
+      if (isSensitiveFile(target)) {
+        throw new Error(
+          `Access denied: "${path.basename(target)}" contains sensitive data.\n` +
+          `If you need to reference environment variables, use .env.example as a template.`
+        )
+      }
+    }
+
+    // Check write operations
+    if ((tool === 'write' || tool === 'edit') && target) {
+      if (isSensitiveFile(target)) {
+        throw new Error(
+          `Write denied: cannot modify sensitive file "${path.basename(target)}".\n` +
+          `Edit this file manually, or use .env.example for templates.`
+        )
+      }
+    }
+
+    // Check for secrets in content being written
+    if (tool === 'write' || tool === 'edit') {
+      const content = contentOf(args)
+      for (const pattern of SECRET_PATTERNS) {
+        if (content && pattern.test(content)) {
           throw new Error(
-            `🔒 Access denied: "${path.basename(String(args.filePath))}" contains sensitive data.\n` +
-            `If you need to reference environment variables, use .env.example as a template.`
+            `Secret detected: content appears to contain hardcoded credentials.\n` +
+            `Use environment variables instead of hardcoding secrets.`
           )
         }
       }
+    }
 
-      // Check write operations
-      if ((input.tool === 'write' || input.tool === 'edit') && args.filePath) {
-        if (isSensitiveFile(String(args.filePath))) {
+    // Also check shell commands (named `bash` on opencode 1.x, `shell` on 2.x)
+    if (isShellTool(tool)) {
+      const command = typeof args.command === 'string' ? args.command : ''
+      for (const pattern of SHELL_SECRET_COMMANDS) {
+        if (command && pattern.test(command)) {
           throw new Error(
-            `🔒 Write denied: Cannot modify sensitive file "${path.basename(String(args.filePath))}".\n` +
-            `Manually edit this file or use .env.example for templates.`
+            `Command blocked: this command may expose sensitive data.\n` +
+            `Avoid printing or echoing environment variables with secrets.`
           )
         }
       }
-
-      // Check for secrets in content being written
-      if ((input.tool === 'write' || input.tool === 'edit') && args.content) {
-        const content = String(args.content)
-        for (const pattern of SECRET_PATTERNS) {
-          if (pattern.test(content)) {
-            throw new Error(
-              `🔒 Secret detected: Content appears to contain hardcoded credentials.\n` +
-              `Please use environment variables instead of hardcoding secrets.`
-            )
-          }
-        }
-      }
-
-      // Also check bash commands
-      if (input.tool === 'bash' && args.command) {
-        const command = String(args.command)
-        for (const pattern of BASH_SECRET_COMMANDS) {
-          if (pattern.test(command)) {
-            throw new Error(
-              `🔒 Command blocked: This command may expose sensitive data.\n` +
-              `Avoid printing or echoing environment variables with secrets.`
-            )
-          }
-        }
-      }
-    },
-  }
-}
-
-export default plugin
+    }
+  },
+})

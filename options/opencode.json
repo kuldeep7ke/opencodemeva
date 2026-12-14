@@ -2,18 +2,6 @@
   "$schema": "https://opencode.ai/config.json",
   "instructions": ["./AGENTS.md"],
   "lsp": true,
-  "plugin": [
-    "./plugins/console-log-warning.ts",
-    "./plugins/dangerous-command-blocker.ts",
-    "./plugins/env-protection.ts",
-    "./plugins/notification.ts",
-    "./plugins/pr-helper.ts",
-    "./plugins/pre-commit-check.ts",
-    "./plugins/session-summary.ts",
-    "./plugins/tool-guardrails.ts",
-    "./plugins/type-checker.ts",
-    "./plugins/cbm-augment.ts"
-  ],
   "permission": {
     "read": {
       "*": "allow",

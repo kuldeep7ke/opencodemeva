@@ -1,4 +1,13 @@
-import type { Plugin } from "@opencode-ai/plugin"
+/**
+ * Console Log Warning Plugin
+ *
+ * Warns when console.log/debug/info survives into committed source.
+ *
+ * Loads on opencode 1.x and 2.x through the shared compat layer; see
+ * plugins/lib/compat.ts for the runtime differences it hides.
+ */
+
+import { contentOf, dualPlugin, pathOf } from "./lib/compat.ts"
 
 const CONSOLE_PATTERNS = [
   /console\.log\(/,
@@ -30,29 +39,24 @@ function containsConsoleLog(content: string): { found: boolean; lines: number[] 
   return { found: lines.length > 0, lines }
 }
 
-const plugin: Plugin = async (context) => {
-  return {
-    "tool.execute.after": async (input) => {
-      if (input.tool !== 'write' && input.tool !== 'edit') return
+export default dualPlugin("opencodemeva.console-log-warning", {
+  after: async (tool, args) => {
+    if (tool !== 'write' && tool !== 'edit') return
 
-      const args = (input.args ?? {}) as Record<string, any>
-      if (!args.filePath) return
+    const fp = pathOf(args)
+    if (!fp) return
 
-      const fp = String(args.filePath)
-      const ext = fp.substring(fp.lastIndexOf('.'))
-      if (!['.ts', '.tsx', '.js', '.jsx'].includes(ext)) return
+    const ext = fp.substring(fp.lastIndexOf('.'))
+    if (!['.ts', '.tsx', '.js', '.jsx'].includes(ext)) return
 
-      const content = String(args.content || args.newString || '')
-      const { found, lines } = containsConsoleLog(content)
+    const content = contentOf(args)
+    const { found, lines } = containsConsoleLog(content)
 
-      if (found) {
-        console.warn(
-          `⚠️  Console.log detected in ${fp} at line(s): ${lines.join(', ')}\n` +
-            `   Consider using a proper logger or removing before commit.`
-        )
-      }
-    },
-  }
-}
-
-export default plugin
+    if (found) {
+      console.warn(
+        `[Hook] Console.log detected in ${fp} at line(s): ${lines.join(', ')}\n` +
+          `   Consider using a proper logger or removing before commit.`
+      )
+    }
+  },
+})

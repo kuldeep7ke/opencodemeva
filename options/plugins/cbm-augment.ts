@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { dualPlugin, appendToolOutput } from './lib/compat.ts';
 
 const CANDIDATES =
   process.platform === 'win32'
@@ -50,14 +51,16 @@ function augment(tool, args) {
   });
 }
 
-export const CodebaseMemory = async () => ({
-  'tool.execute.after': async (input, output) => {
-    const tool = input?.tool === 'grep' ? 'Grep' : input?.tool === 'glob' ? 'Glob' : null;
-    if (!tool) return;
-    const extra = await augment(tool, output?.args);
-    if (extra && typeof output?.output === 'string') {
-      output.output += '\n' + extra;
-    }
+// Injection relies on rewriting the tool result, which opencode 1.x honours and
+// 2.x drops on the floor (verified against 1.19.6 and 2.5.1). The augment still
+// runs on 2.x so the hook data reaches the CBM binary; only the extra context
+// text is lost there.
+export default dualPlugin("opencodemeva.cbm-augment", {
+  after: async (tool, args, raw) => {
+    const mapped = tool === 'grep' ? 'Grep' : tool === 'glob' ? 'Glob' : null;
+    if (!mapped) return;
+    const extra = await augment(mapped, args);
+    if (extra) appendToolOutput(raw, '\n' + extra);
   },
 });
 // codebase-memory-mcp:end
