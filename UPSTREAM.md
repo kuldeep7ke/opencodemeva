@@ -84,6 +84,20 @@ Consequences recorded here so they are not silently assumed again:
    in YAML and made the entire config invalid on 1.19.6; colours are quoted and
    `validate.mjs` refuses the unquoted form.
 
+### 2026-12-14 — same checks re-run on Linux CI
+
+Run 49224434914 on `main`, `ubuntu-24.04`, `Plugin runtime (opencode 1.x)` and
+`(opencode 2.x)` both green, alongside the installer/bundle gates.
+
+Nothing about the observed behaviour above changed between Windows and Linux, so
+the differences table stays valid for both. What did change is how CI obtains a
+1.x binary: `npm install --global opencode-ai@1.x` no longer produces a usable
+CLI on those runners because the package's postinstall download is skipped by the
+runner's script policy. Both channels are now release tarballs
+(`opencode-linux-x64.tar.gz`), with 1.x pinned to `v1.19.6` — the version this
+ledger is written against — and 2.x tracking `releases/latest`, since no 2.x
+package is published to npm.
+
 ## Upstream version baseline
 
 `scripts/update-check.mjs` watches the opencode CLI release and the npm packages

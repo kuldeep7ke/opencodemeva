@@ -58,6 +58,11 @@ session working on opencodemeva itself.
   against a real binary: every plugin loads, a benign command still runs, the
   blockers actually stop a call, and the after-hook payload is reachable.
   `.github/workflows/ci.yml` runs it for both runtimes on every pull request.
+- When a verification pass is worth keeping, add a dated `AUDIT-<date>.md` with the
+  fresh command output and add a supersede pointer to the previous one. Never rewrite
+  an existing audit: its numbers describe the tree on its own date.
+- `--opencode` wants a real executable. The npm `.bin/opencode.cmd` shim cannot be
+  spawned directly, so point at the platform binary inside the package instead.
 
 ## 6. Plugin compatibility (opencode 1.x vs 2.x)
 

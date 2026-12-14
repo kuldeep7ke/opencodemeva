@@ -284,12 +284,15 @@ src/                Node.js CLI installer
   installer.js     install/uninstall logic, backup, manifest, drift report
   merge.js         deep-merge (user config wins)
   paths.js         platform config-dir + memory-binary resolution
-scripts/            validate.mjs (bundle checks), test-cli.mjs (e2e tests),
+scripts/            validate.mjs (bundle checks + the counts README/website claim),
+                    test-cli.mjs (e2e tests),
                     plugin-runtime-check.mjs (real-binary checks),
                     update-check.mjs + update-state.json (upstream version watch)
 .github/workflows/  ci.yml (PR gates + both runtimes), pages.yml (landing site),
                     release.yml (tagged releases), update-watch.yml (weekly check)
 UPSTREAM.md         attribution for adopted content and the verification ledger
+AUDIT-<date>.md     measured state of the repo on that day; one file per pass,
+                    superseded records get a pointer, never a rewrite
 website/            static landing page (logo/favicon from the Meva family)
 install.ps1         Windows wrapper            install.sh   Ubuntu/Debian wrapper
 ```
@@ -303,6 +306,10 @@ JSONC comments), uninstall restoring an `--overwrite`d file, the manifest keepin
 its record across reinstalls, retirement of files the pack no longer ships, and
 the `doctor` drift report. `npm run runtime:check` covers the plugins against a
 real binary.
+
+Every pass is recorded, with its command output, in a dated `AUDIT-<date>.md`;
+[`AUDIT-2026-12-14.md`](AUDIT-2026-12-14.md) is the current one. Read that file
+before trusting a statement about the state of the pack.
 
 ### Update watch
 
