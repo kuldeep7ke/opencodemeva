@@ -19,7 +19,7 @@ installer that ships it (`src/`, `install.ps1`, `install.sh`).
 | --- | --- | --- |
 | **Agents** | 52 | planning, review, security, database, design, language agents (Node, Python, Go, Java, Rust, PHP, React, Laravel, Flutter), performance, silent-failure hunting, vibe testing, SEO, multimodal-looker, codebase-memory/scout/auditor |
 | **Commands** | 32 | `/code-review`, `/review-pr`, `/security`, `/design`, `/tdd`, `/plan`, `/go-build`, `/e2e`, `/checkpoint`, `/dev-loop`, `/feature-dev`, `/model-route`, ... |
-| **Skills** | 99 | framework patterns, design systems, image/video gen, reasoning, deep research, SEO, TDD, debugging, codebase-memory, agent-desktop, a11y, contract-first, token/context budgets, production audit |
+| **Skills** | 100 | framework patterns, design systems, image/video gen, reasoning, deep research, SEO, TDD, debugging, codebase-memory, agent-desktop, a11y, contract-first, token/context budgets, production audit, karpathy-guidelines |
 | **Plugins** | 10 | console-log-warning, dangerous-command-blocker, env-protection, notification, pr-helper, pre-commit-check, session-summary, tool-guardrails, type-checker, cbm-augment |
 | **MCP servers** | 12 | supabase, context7, grep, playwright, sequential-thinking, github (enabled); memory, chrome-devtools, agent-desktop, filesystem, firecrawl, postgres (disabled until configured) |
 | **LSP** | on | `"lsp": true` |
@@ -69,7 +69,7 @@ token-budget-advisor), testing (tdd-workflow, e2e, vibe-testing, writing-tests),
 code health (code-tour, click-path-audit, agent-architecture-audit,
 production-audit, intent-driven-development, contract-first,
 conventional-commit-review) and methodology (systematic-debugging,
-verification-before-completion, search-first).
+verification-before-completion, search-first, karpathy-guidelines).
 
 ### Desktop automation
 
@@ -278,7 +278,7 @@ options/            The curated patch bundle (the product)
   opencode.json     portable bundle config (MCP, permissions, lsp)
   AGENTS.md         global instructions installed with the pack
   agents/          52 agents         commands/   32 commands
-  skills/          99 skills         plugins/    10 TS plugins + lib/compat.ts
+  skills/          100 skills        plugins/    10 TS plugins + lib/compat.ts
 src/                Node.js CLI installer
   cli.js           CLI entry (install/uninstall/status/doctor/validate)
   installer.js     install/uninstall logic, backup, manifest, drift report

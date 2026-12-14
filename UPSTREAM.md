@@ -32,6 +32,26 @@ is which, and what was actually measured rather than assumed.
     not production defaults). The video-editing skill was adopted without them,
     with its dangling cross-references removed.
 
+### multica-ai/andrej-karpathy-skills (MIT)
+
+- Upstream: <https://github.com/multica-ai/andrej-karpathy-skills>, tree
+  `2c606141936f1eeef17fa3043a72095b4765b9c2` (fetched 2026-12-14).
+- Adopted 2026-12-14: 1 skill, `karpathy-guidelines`, carries
+  `origin: multica-ai/andrej-karpathy-skills` in its frontmatter. The
+  upstream tree has no `LICENSE` file; MIT is stated in its README and in the
+  skill's own frontmatter, which this pack keeps.
+- Unlike ECC, this skill is harness-agnostic prose with no Claude-specific
+  tool names, so it was adopted verbatim apart from the frontmatter
+  `origin:` key and an attribution line. Not taken: the `CLAUDE.md` /
+  Cursor-rule packaging and the plugin-marketplace manifests, which are
+  Claude Code / Cursor install routes this pack does not ship.
+- Why it earns a slot despite the overlap with the global `AGENTS.md`
+  behavior rules, `coding-standards`, and `intent-driven-development`: it is
+  the compact, always-relevant checklist (surface assumptions, simplest
+  solution, surgical diffs, verifiable success criteria) that fits an
+  ordinary write/review/refactor turn, where the heavier skills either do
+  not trigger or are stack-specific.
+
 ## Runtime verification ledger
 
 Append a dated entry when a claim below is re-checked; do not rewrite history.

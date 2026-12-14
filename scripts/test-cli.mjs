@@ -30,6 +30,7 @@ assert(man1.version === 2 && Object.keys(man1.contents || {}).length > 400, "man
 assert(cfg1.mcp?.context7, "context7 mcp added");
 assert(cfg1.mcp?.["agent-desktop"]?.enabled === false, "agent-desktop mcp ships disabled");
 assert(existsSync(path.join(tmp, "skills", "agent-desktop", "SKILL.md")), "agent-desktop skill installed");
+assert(existsSync(path.join(tmp, "skills", "karpathy-guidelines", "SKILL.md")), "karpathy-guidelines skill installed");
 assert(existsSync(path.join(tmp, "agents", "architect.md")), "agent file installed");
 
 // 2. Idempotent reinstall.

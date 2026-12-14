@@ -163,7 +163,7 @@ console.log(`agents: ${[...allAgents.keys()].length} | commands: ${fs.readdirSyn
 
 // ---- bundle config ----
 // Minimums, not exact counts: a dropped category is a packaging regression.
-const MIN_COUNTS = { agents: 52, commands: 32, skills: 99, plugins: 10 };
+const MIN_COUNTS = { agents: 52, commands: 32, skills: 100, plugins: 10 };
 const actualCounts = {
   agents: [...allAgents.keys()].length,
   commands: fs.readdirSync(path.join(M, "commands")).filter((x) => x.endsWith(".md")).length,

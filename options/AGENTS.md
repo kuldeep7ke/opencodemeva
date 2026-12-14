@@ -75,7 +75,7 @@ This patch adds curated opencode options grouped as:
   `plugins/lib/compat.ts`; the shell tool is `bash` on 1.x and `shell` on 2.x, and
   a tool result can only be rewritten on 1.x, so `cbm-augment` adds no context on
   2.x.
-- **Code health and context** — `code-tour`, `click-path-audit`,
+- **Code health and context** — `karpathy-guidelines`, `code-tour`, `click-path-audit`,
   `agent-architecture-audit`, `production-audit`, `contract-first`,
   `conventional-commit-review`, `intent-driven-development`, `frontend-a11y`,
   `context-budget`, `token-budget-advisor`. Use `@code-explorer` to map an
