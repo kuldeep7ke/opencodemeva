@@ -29,7 +29,8 @@ session working on opencodemeva itself.
   user's `~/.config/opencode/`. Contents must stay generic and portable.
 - `src/` — the Node.js CLI installer (`cli.js`, `installer.js`, `paths.js`,
   `merge.js`).
-- `scripts/` — `validate.mjs` (frontmatter/config checks on `options/`),
+- `scripts/` — `validate.mjs` (frontmatter, YAML-hazard and invisible-character
+  checks on `options/`, plus the counts `README.md` and `website/` claim),
   `test-cli.mjs` (end-to-end install/uninstall round-trip) and
   `plugin-runtime-check.mjs` (loads the pack against a real opencode binary with
   an offline model stub).

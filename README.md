@@ -26,7 +26,8 @@ installer that ships it (`src/`, `install.ps1`, `install.sh`).
 | **Instructions** | 1 | global `AGENTS.md` describing the pack and session rules |
 
 Everything in the table is counted from `options/` by `npm run validate`, which
-fails if a category drops below its baseline.
+fails if a category drops below its baseline *and* if the numbers written here or
+on the landing page stop matching the bundle.
 
 Everything lives in [`options/`](./options/) and is installed verbatim into
 `~/.config/opencode/` (agents, commands, skills, plugins, `opencode.json`,

@@ -38,7 +38,7 @@ function hasFullDescription(fmRaw) {
 function yamlHazards(fmRaw) {
   const found = [];
   for (const line of fmRaw.split(/\r?\n/)) {
-    const m = line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$/);
+    const m = line.match(/^([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(.*)$/);
     if (!m) continue;
     const [, key, raw] = m;
     const value = raw.trim();
@@ -48,6 +48,22 @@ function yamlHazards(fmRaw) {
     }
   }
   return found;
+}
+
+// Zero-width and bidi controls render as nothing and survive copy-paste, so a
+// prompt can read differently to the model than to the reviewer looking at it.
+// Ranges rather than literals: the characters below must not appear in this file.
+// Built from code points rather than written as literals: the characters below
+// must not appear in this file, which is the file that hunts them.
+const RANGES = [[0x200b, 0x200f], [0x2060, 0x2064], [0xfeff, 0xfeff], [0x202a, 0x202e], [0x2066, 0x2069]];
+const INVISIBLE = new RegExp(
+  "[" + RANGES.map(([a, b]) => (a === b ? String.fromCharCode(a) : String.fromCharCode(a) + "-" + String.fromCharCode(b))).join("") + "]"
+);
+function invisibleIssue(label, t) {
+  const m = t.match(INVISIBLE) || (t.includes("\uFFFD") ? ["\uFFFD"] : null);
+  if (!m) return;
+  const cp = "U+" + m[0].codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+  issues.push(`${label}: invisible character ${cp} (renders as nothing, changes what the model reads)`);
 }
 
 // ---- agents ----
@@ -65,7 +81,7 @@ for (const f of fs.readdirSync(path.join(M, "agents")).filter((x) => x.endsWith(
   for (const k of Object.keys(fm)) if (!agentKeys.has(k)) warn.push(`AGENT ${f}: unknown fm key "${k}"`);
   if (allAgents.has(base)) issues.push(`AGENT dup name: ${base}`);
   allAgents.set(base, fm);
-  if (t.includes("\uFFFD")) issues.push(`AGENT ${f}: replacement char`);
+  invisibleIssue(`AGENT ${f}`, t);
   // body non-empty
   const body = t.slice((t.match(fmRe) || [, ""])[0]?.length || 0);
   if (!body.trim()) warn.push(`AGENT ${f}: empty body`);
@@ -84,6 +100,7 @@ for (const f of fs.readdirSync(path.join(M, "commands")).filter((x) => x.endsWit
   for (const k of Object.keys(fm)) if (!cmdKeys.has(k)) warn.push(`CMD ${f}: unknown fm key "${k}"`);
   if (!t.slice((t.match(fmRe) || [, ""])[0]?.length || 0).trim()) warn.push(`CMD ${f}: empty body`);
   if (fm.agent && !allAgents.has(fm.agent)) warn.push(`CMD ${f}: references unknown agent "${fm.agent}"`);
+  invisibleIssue(`CMD ${f}`, t);
 }
 
 // ---- skills ----
@@ -106,7 +123,7 @@ for (const d of fs.readdirSync(path.join(M, "skills"))) {
   for (const h of yamlHazards(t.match(fmRe)?.[1] || "")) issues.push(`SKILL ${d}: ${h}`);
   if (!fm.name || fm.name !== d) warn.push(`SKILL ${d}: frontmatter name ${fm.name} != folder`);
   if (!hasFullDescription((t.match(fmRe) || [, ""])[1] || "")) issues.push(`SKILL ${d}: missing description`);
-  if (t.includes("\uFFFD")) issues.push(`SKILL ${d}: replacement char`);
+  invisibleIssue(`SKILL ${d}`, t);
 }
 
 // ---- plugins ----
@@ -121,7 +138,7 @@ if (fs.existsSync(pluginDir)) {
 for (const f of pluginFiles) {
   const t = fs.readFileSync(path.join(pluginDir, f), "utf8");
   const base = path.basename(f, path.extname(f));
-  if (t.includes("\uFFFD")) issues.push(`PLUGIN ${f}: replacement char`);
+  invisibleIssue(`PLUGIN ${f}`, t);
   if (!/export\s+default\s+dualPlugin\(/.test(t) && !/export\s+default\s*\{[\s\S]{0,400}?\bsetup\s*[:(]/.test(t)) {
     issues.push(`PLUGIN ${f}: default export is not a 2.x definition (use dualPlugin from lib/compat.ts)`);
   }
@@ -157,8 +174,10 @@ for (const [what, min] of Object.entries(MIN_COUNTS)) {
   if (actualCounts[what] < min) issues.push(`COUNT ${what}: ${actualCounts[what]} < expected minimum ${min}`);
 }
 
+let mcpCount = 0;
 try {
   const cfg = JSON.parse(fs.readFileSync(path.join(M, "opencode.json"), "utf8"));
+  mcpCount = Object.keys(cfg.mcp || {}).length;
   // Both runtimes auto-discover ~/.config/opencode/plugins/, and 2.x skips a
   // configured plugin path that points at a file instead of a directory.
   for (const key of ["plugin", "plugins"]) {
@@ -174,6 +193,45 @@ try {
   }
 } catch (e) {
   issues.push(`opencode.json: not valid JSON (${e.message})`);
+}
+
+// ---- published claims ----
+// README and the landing page state counts people install on. They are checks, not
+// prose: the pack shipped for a while claiming 40 agents / 26 commands / 81 skills
+// while options/ held 52 / 32 / 99, and nothing noticed.
+const ROOT = path.dirname(DEFAULT);
+const counts = { ...actualCounts, mcp: mcpCount };
+const CLAIMS = [
+  {
+    file: path.join(ROOT, "README.md"),
+    label: "README",
+    pattern: /\|\s*\*\*(Agents|Commands|Skills|Plugins|MCP servers)\*\*\s*\|\s*(\d+)\s*\|/g,
+    name: 1, num: 2,
+    key: { Agents: "agents", Commands: "commands", Skills: "skills", Plugins: "plugins", "MCP servers": "mcp" },
+  },
+  {
+    file: path.join(ROOT, "website", "index.html"),
+    label: "website",
+    pattern: /<strong>(\d+)<\/strong><span>(agents|skills|commands|plugins|MCP presets)<\/span>/g,
+    name: 2, num: 1,
+    key: { agents: "agents", skills: "skills", commands: "commands", plugins: "plugins", "MCP presets": "mcp" },
+  },
+];
+for (const target of CLAIMS) {
+  let html = "";
+  try {
+    html = fs.readFileSync(target.file, "utf8");
+  } catch {
+    issues.push(`${target.label}: ${path.relative(ROOT, target.file)} not found`);
+    continue;
+  }
+  const seen = new Map();
+  for (const m of html.matchAll(target.pattern)) seen.set(target.key[m[target.name]], Number(m[target.num]));
+  for (const [what, want] of Object.entries(counts)) {
+    const label = Object.keys(target.key).find((k) => target.key[k] === what);
+    if (!seen.has(what)) issues.push(`${target.label}: no "${label}" count to check against options/`);
+    else if (seen.get(what) !== want) issues.push(`${target.label}: says ${label} ${seen.get(what)}, options/ has ${want}`);
+  }
 }
 
 console.log(`ISSUES (${issues.length}):`);
