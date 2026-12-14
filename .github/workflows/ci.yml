@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: Installer and bundle gates
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install (no runtime deps)
+        run: npm ci
+
+      - name: Validate bundle
+        run: npm run validate
+
+      - name: Installer tests
+        run: npm test
+
+      - name: Install, doctor and uninstall the published tarball
+        run: |
+          set -euo pipefail
+          TGZ=$(npm pack --silent | tail -1)
+          npm install --global "./$TGZ"
+          TARGET="$HOME/.config/opencode"
+          opencodemeva install --target "$TARGET" --dry-run
+          opencodemeva install --target "$TARGET" -y
+          opencodemeva doctor --target "$TARGET"
+          opencodemeva status --target "$TARGET"
+          opencodemeva uninstall --target "$TARGET" -y
+          if [ -e "$TARGET/opencode.json" ]; then
+            echo "uninstall left opencode.json behind"
+            exit 1
+          fi
+
+  runtime:
+    name: Plugin runtime (opencode ${{ matrix.channel }})
+    needs: gates
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: ["1.x", "2.x"]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Resolve the opencode binary under test
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.channel }}" = "1.x" ]; then
+            npm install --global opencode-ai@1.x
+            echo "OCM_BIN=opencode" >> "$GITHUB_ENV"
+          else
+            TAG=$(curl -fsS https://api.github.com/repos/anomalyco/opencode/releases/latest \
+              | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).tag_name')
+            curl -fsSL "https://github.com/anomalyco/opencode/releases/download/${TAG}/opencode-linux-x64.tar.gz" -o /tmp/oc.tar.gz
+            mkdir -p /tmp/oc
+            tar -xzf /tmp/oc.tar.gz -C /tmp/oc
+            echo "OCM_BIN=$(find /tmp/oc -type f -name opencode | head -1)" >> "$GITHUB_ENV"
+          fi
+          "$OCM_BIN" --version
+
+      - name: Load the pack and exercise the plugins offline
+        run: node scripts/plugin-runtime-check.mjs --opencode "$OCM_BIN"

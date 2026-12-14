@@ -1,6 +1,6 @@
 {
   "name": "opencodemeva",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Patch installer + curated option pack for opencode: agents, commands, skills, plugins, MCP, LSP. Free and open source.",
   "license": "MIT",
   "private": false,
@@ -11,6 +11,7 @@
   "scripts": {
     "validate": "node scripts/validate.mjs options",
     "test": "node scripts/test-cli.mjs",
+    "runtime:check": "node scripts/plugin-runtime-check.mjs",
     "build": "npm run validate && npm pack",
     "update:check": "node scripts/update-check.mjs",
     "update:apply": "node scripts/update-check.mjs --apply"

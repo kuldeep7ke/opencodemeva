@@ -11,7 +11,7 @@ function parseFm(t) {
   if (!m) return null;
   const out = {};
   for (const line of m[1].split(/\r?\n/)) {
-    const mm = line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$/);
+    const mm = line.match(/^([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(.*)$/);
     if (mm) out[mm[1]] = mm[2];
   }
   return out;
@@ -33,13 +33,31 @@ function hasFullDescription(fmRaw) {
   return false;
 }
 
+// YAML reads an unquoted "#" as the start of a comment, so `color: #CE422B`
+// silently becomes null and opencode 1.x rejects the whole config file.
+function yamlHazards(fmRaw) {
+  const found = [];
+  for (const line of fmRaw.split(/\r?\n/)) {
+    const m = line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$/);
+    if (!m) continue;
+    const [, key, raw] = m;
+    const value = raw.trim();
+    if (value.startsWith("#")) found.push(`${key}: value starts with # and is read as a comment (quote it)`);
+    if (key === "color" && value && !/^"(#[0-9a-fA-F]{3,8}|primary|secondary|accent|success|warning|error|info)"$/.test(value) && !/^(primary|secondary|accent|success|warning|error|info)$/.test(value)) {
+      found.push(`color: "${value}" is not a quoted hex or a named opencode color`);
+    }
+  }
+  return found;
+}
+
 // ---- agents ----
-const agentKeys = new Set(["name","description","mode","hidden","color","temperature","top_p","model","variant","steps","options","permission","disable","tools","allow","deny","lsp","mcp","agent"]);
+const agentKeys = new Set(["name","description","mode","hidden","color","temperature","top_p","model","variant","steps","options","permission","disable","tools","allow","deny","lsp","mcp","agent","origin"]);
 for (const f of fs.readdirSync(path.join(M, "agents")).filter((x) => x.endsWith(".md"))) {
   const t = fs.readFileSync(path.join(M, "agents", f), "utf8");
   const fm = parseFm(t);
   if (!fm) { issues.push(`AGENT ${f}: no frontmatter`); continue; }
   const base = path.basename(f, ".md");
+  for (const h of yamlHazards(t.match(fmRe)?.[1] || "")) issues.push(`AGENT ${f}: ${h}`);
   if (!fm.name) issues.push(`AGENT ${f}: no name`);
   else if (fm.name !== base) warn.push(`AGENT ${f}: name ${fm.name} != filename ${base}`);
   if (!/^[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(base)) issues.push(`AGENT ${f}: bad filename chars`);
@@ -54,12 +72,13 @@ for (const f of fs.readdirSync(path.join(M, "agents")).filter((x) => x.endsWith(
 }
 
 // ---- commands ----
-const cmdKeys = new Set(["name","description","agent","model","variant","subtask"]);
+const cmdKeys = new Set(["name","description","agent","model","variant","subtask","origin"]);
 for (const f of fs.readdirSync(path.join(M, "commands")).filter((x) => x.endsWith(".md"))) {
   const t = fs.readFileSync(path.join(M, "commands", f), "utf8");
   const fm = parseFm(t);
   if (!fm) { issues.push(`CMD ${f}: no frontmatter`); continue; }
   const base = path.basename(f, ".md");
+  for (const h of yamlHazards(t.match(fmRe)?.[1] || "")) issues.push(`CMD ${f}: ${h}`);
   if (!fm.description) issues.push(`CMD ${f}: missing description`);
   if (!/^[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(base)) issues.push(`CMD ${f}: bad filename chars`);
   for (const k of Object.keys(fm)) if (!cmdKeys.has(k)) warn.push(`CMD ${f}: unknown fm key "${k}"`);
@@ -79,19 +98,74 @@ for (const d of fs.readdirSync(path.join(M, "skills"))) {
   const fm = parseFm(t);
   if (!fm) { issues.push(`SKILL ${d}: SKILL.md missing frontmatter`); continue; }
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d)) issues.push(`SKILL ${d}: bad folder name`);
+  // Skills are frontmatter + prose in opencode. A Claude-style tool allowlist or
+  // model pin is inert here and misleading to the reader.
+  for (const k of Object.keys(fm)) {
+    if (["tools", "allowed-tools", "model"].includes(k)) issues.push(`SKILL ${d}: "${k}" is a Claude Code key opencode ignores`);
+  }
+  for (const h of yamlHazards(t.match(fmRe)?.[1] || "")) issues.push(`SKILL ${d}: ${h}`);
   if (!fm.name || fm.name !== d) warn.push(`SKILL ${d}: frontmatter name ${fm.name} != folder`);
   if (!hasFullDescription((t.match(fmRe) || [, ""])[1] || "")) issues.push(`SKILL ${d}: missing description`);
   if (t.includes("\uFFFD")) issues.push(`SKILL ${d}: replacement char`);
 }
 
-console.log(`agents: ${[...allAgents.keys()].length} | commands: ${fs.readdirSync(path.join(M, "commands")).length} | skill dirs: ${skillDirs}`);
+// ---- plugins ----
+// opencode 2.x replaced the 1.x plugin API and refuses any default export that
+// is not `{ id, effect|setup }`, so a 1.x-shaped plugin loads silently on 1.x
+// and does nothing at all on 2.x. These checks keep the bundle dual-runtime.
+const pluginDir = path.join(M, "plugins");
+let pluginFiles = [];
+if (fs.existsSync(pluginDir)) {
+  pluginFiles = fs.readdirSync(pluginDir).filter((f) => /\.(ts|js)$/.test(f));
+}
+for (const f of pluginFiles) {
+  const t = fs.readFileSync(path.join(pluginDir, f), "utf8");
+  const base = path.basename(f, path.extname(f));
+  if (t.includes("\uFFFD")) issues.push(`PLUGIN ${f}: replacement char`);
+  if (!/export\s+default\s+dualPlugin\(/.test(t) && !/export\s+default\s*\{[\s\S]{0,400}?\bsetup\s*[:(]/.test(t)) {
+    issues.push(`PLUGIN ${f}: default export is not a 2.x definition (use dualPlugin from lib/compat.ts)`);
+  }
+  if (/export\s+default\s+(async\s*)?\(\s*\)?\s*(async\s*)?\(/.test(t)) {
+    issues.push(`PLUGIN ${f}: exports a 1.x factory function, which 2.x rejects at load`);
+  }
+  if (!/export\s+default\s+dualPlugin\(\s*["`]opencodemeva\.[a-z0-9-]+["`]/.test(t) && /dualPlugin\(/.test(t)) {
+    issues.push(`PLUGIN ${f}: dualPlugin id must be "opencodemeva.${base}"`);
+  }
+  if (/@opencode-ai\/plugin/.test(t)) {
+    warn.push(`PLUGIN ${f}: imports @opencode-ai/plugin, which has no 2.x release`);
+  }
+  if (/===\s*["']bash["']/.test(t)) {
+    issues.push(`PLUGIN ${f}: compares a tool name to "bash"; 2.x calls it "shell" (use isShellTool)`);
+  }
+  if (/===\s*["'](read|write|edit)["']/.test(t) && !/pathOf\(/.test(t)) {
+    warn.push(`PLUGIN ${f}: guards file tools without pathOf() (2.x sends "path", 1.x "filePath")`);
+  }
+}
+
+console.log(`agents: ${[...allAgents.keys()].length} | commands: ${fs.readdirSync(path.join(M, "commands")).length} | skill dirs: ${skillDirs} | plugins: ${pluginFiles.length}`);
 
 // ---- bundle config ----
+// Minimums, not exact counts: a dropped category is a packaging regression.
+const MIN_COUNTS = { agents: 52, commands: 32, skills: 99, plugins: 10 };
+const actualCounts = {
+  agents: [...allAgents.keys()].length,
+  commands: fs.readdirSync(path.join(M, "commands")).filter((x) => x.endsWith(".md")).length,
+  skills: skillDirs,
+  plugins: pluginFiles.length,
+};
+for (const [what, min] of Object.entries(MIN_COUNTS)) {
+  if (actualCounts[what] < min) issues.push(`COUNT ${what}: ${actualCounts[what]} < expected minimum ${min}`);
+}
+
 try {
   const cfg = JSON.parse(fs.readFileSync(path.join(M, "opencode.json"), "utf8"));
-  for (const p of cfg.plugin || []) {
-    if (typeof p === "string" && p.startsWith("./plugins/")) {
-      if (!fs.existsSync(path.join(M, p))) issues.push(`opencode.json: plugin referenced but missing: ${p}`);
+  // Both runtimes auto-discover ~/.config/opencode/plugins/, and 2.x skips a
+  // configured plugin path that points at a file instead of a directory.
+  for (const key of ["plugin", "plugins"]) {
+    for (const p of cfg[key] || []) {
+      if (typeof p === "string" && p.startsWith("./plugins/") && !p.endsWith("/")) {
+        issues.push(`opencode.json: "${key}" lists a plugin file (${p}); 2.x wants a directory and both runtimes auto-discover plugins/ anyway`);
+      }
     }
   }
   for (const inst of cfg.instructions || []) {

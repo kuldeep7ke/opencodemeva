@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { install, uninstall, status, mergedConfig, loadBundleConfig, loadUserConfig, patchMemoryBinary } from "../src/installer.js";
+import { createHash } from "node:crypto";
+import { install, uninstall, status, doctor, mergedConfig, loadBundleConfig, loadUserConfig, patchMemoryBinary } from "../src/installer.js";
 import { findMemoryBinary } from "../src/paths.js";
 
 let failed = 0;
@@ -20,7 +21,12 @@ assert(r.summary.copied > 0, "fresh install copies option files");
 assert(status(tmp).installed, "manifest written after install");
 const cfg1 = JSON.parse(readFileSync(path.join(tmp, "opencode.json"), "utf8"));
 assert(cfg1.lsp === true, "lsp enabled by bundle");
-assert(Array.isArray(cfg1.plugin) && cfg1.plugin.length === 10, "10 bundle plugins merged");
+assert(Array.isArray(cfg1.plugin) === false && cfg1.plugin === undefined, "bundle installs no plugin array (2.x skips file paths, both runtimes discover)");
+const installedPlugins = readdirSync(path.join(tmp, "plugins")).filter((f) => /\.ts$/.test(f));
+assert(installedPlugins.length === 10, "10 plugin files installed for auto-discovery");
+assert(existsSync(path.join(tmp, "plugins", "lib", "compat.ts")), "compat layer installed alongside plugins");
+const man1 = status(tmp).manifest;
+assert(man1.version === 2 && Object.keys(man1.contents || {}).length > 400, "manifest records a content hash per installed file");
 assert(cfg1.mcp?.context7, "context7 mcp added");
 assert(cfg1.mcp?.["agent-desktop"]?.enabled === false, "agent-desktop mcp ships disabled");
 assert(existsSync(path.join(tmp, "skills", "agent-desktop", "SKILL.md")), "agent-desktop skill installed");
@@ -36,7 +42,7 @@ const merged = mergedConfig(userCfg, loadBundleConfig());
 assert(merged.lsp === false, "user lsp:false wins over bundle lsp:true");
 assert(merged.model === "custom/model", "user model preserved");
 assert(JSON.stringify(merged.mcp.context7.command) === JSON.stringify(["custom"]), "user mcp server definition wins");
-assert(merged.plugin.includes("./plugins/my-own.ts") && merged.plugin.length === 11, "user plugin unioned with bundle plugins");
+assert(JSON.stringify(merged.plugin) === JSON.stringify(["./plugins/my-own.ts"]), "a user's own plugin array survives verbatim");
 
 // 4. Uninstall restores user config.
 const tmp3 = mkdtempSync(path.join(tmpdir(), "opencodemeva-test3-"));
@@ -120,6 +126,31 @@ assert(cli(["install", "--target"]) === 1, "install --target with no value error
 assert(cli(["install", "--bogus-flag", "--target", tmp6, "--dry-run", "-y"]) === 1, "unknown flag errors out");
 assert(cli(["--help"]) === 0, "--help exits 0");
 assert(cli(["install", "--help", "--target", tmp6]) === 0, "install --help prints help instead of prompting");
+
+// 12. Ownership, retirement, doctor.
+const tmp7 = mkdtempSync(path.join(tmpdir(), "opencodemeva-drift-"));
+install({ configDir: tmp7 });
+const m7 = status(tmp7).manifest;
+const ghostRel = path.join("agents", "zz-retired-agent.md");
+writeFileSync(path.join(tmp7, ghostRel), "# retired in a later pack version\n");
+m7.files.push(ghostRel);
+m7.contents[ghostRel] = createHash("sha256").update("# retired in a later pack version\n").digest("hex");
+writeFileSync(path.join(tmp7, "opencodemeva.manifest.json"), JSON.stringify(m7, null, 2));
+r = install({ configDir: tmp7 });
+assert(r.summary.retired >= 1, "reinstall retires files the pack no longer ships");
+assert(!existsSync(path.join(tmp7, ghostRel)), "retired file removed from disk");
+
+const someAgent = path.join(tmp7, "agents", "architect.md");
+writeFileSync(someAgent, "# my own agent content\n");
+r = install({ configDir: tmp7 });
+assert(readFileSync(someAgent, "utf8") === "# my own agent content\n", "your edit to an installed file survives a plain reinstall");
+const doc = doctor(tmp7);
+assert(doc.modified.includes(path.relative(tmp7, someAgent).split(path.sep).join(path.sep)) || doc.modified.some((x) => x.endsWith("architect.md")), "doctor reports the edited file as modified");
+assert(doctor(tmp7).notInstalled.length === 0, "doctor finds no bundle file absent from the install");
+rmSync(someAgent, { force: true });
+assert(doctor(tmp7).missing.some((x) => x.endsWith("architect.md")), "doctor reports a deleted file as missing");
+
+rmSync(tmp7, { recursive: true, force: true });
 
 rmSync(tmp, { recursive: true, force: true });
 rmSync(tmp2, { recursive: true, force: true });
