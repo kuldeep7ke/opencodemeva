@@ -2,7 +2,7 @@
 name: designer
 description: UI/UX Designer specializing in design systems, Google Stitch, Figma, accessibility, and design-to-code handoff (subagent of IT Leader)
 mode: subagent
-color: #f59e0b
+color: "#f59e0b"
 permission:
   edit: allow
   webfetch: allow

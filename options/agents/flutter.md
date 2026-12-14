@@ -2,7 +2,7 @@
 name: flutter
 description: Expert Flutter developer for Dart, Flutter SDK, Material Design 3, Firebase, and cross-platform mobile apps (subagent of IT Leader)
 mode: subagent
-color: #0284c7
+color: "#0284c7"
 permission:
   edit: allow
   webfetch: allow

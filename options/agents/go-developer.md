@@ -2,7 +2,7 @@
 name: go-developer
 description: Go developer for REST APIs, microservices, CLI tools, and concurrent systems (subagent of IT Leader)
 mode: subagent
-color: #00ADD8
+color: "#00ADD8"
 permission:
   edit: allow
   webfetch: allow

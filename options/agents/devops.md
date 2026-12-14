@@ -2,7 +2,7 @@
 name: devops
 description: DevOps Engineer specializing in CI/CD, deployment, Docker, monitoring, and infrastructure (subagent of IT Leader)
 mode: subagent
-color: #6366f1
+color: "#6366f1"
 permission:
   edit: allow
   webfetch: allow

@@ -2,7 +2,7 @@
 name: java-developer
 description: Java/Spring Boot developer for REST APIs, JPA/Hibernate, microservices, and JVM ecosystem (subagent of IT Leader)
 mode: subagent
-color: #ED8B00
+color: "#ED8B00"
 permission:
   edit: allow
   webfetch: allow

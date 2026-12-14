@@ -2,7 +2,7 @@
 name: node-developer
 description: Expert Node.js backend developer for Express, Prisma, PostgreSQL, REST APIs, and JWT auth (subagent of IT Leader)
 mode: subagent
-color: #10b981
+color: "#10b981"
 permission:
   edit: allow
   webfetch: allow

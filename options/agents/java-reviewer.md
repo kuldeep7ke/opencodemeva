@@ -2,7 +2,7 @@
 name: java-reviewer
 description: Java/Spring Boot code review specialist — reviews Java code for JPA, Spring patterns, concurrency, and security
 mode: subagent
-color: #CC7700
+color: "#CC7700"
 permission:
   edit: allow
   webfetch: allow

@@ -2,7 +2,7 @@
 name: frontend-react
 description: Expert React/Next.js frontend developer for React 19, Next.js 15, Vite, shadcn/ui, and modern web technologies (subagent of IT Leader)
 mode: subagent
-color: #06b6d4
+color: "#06b6d4"
 permission:
   edit: allow
   webfetch: allow

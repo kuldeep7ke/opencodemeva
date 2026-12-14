@@ -2,7 +2,7 @@
 name: database
 description: Database Specialist specializing in PostgreSQL schema design, query optimization, Prisma ORM, and migrations (subagent of IT Leader)
 mode: subagent
-color: #0891b2
+color: "#0891b2"
 permission:
   edit: allow
   webfetch: allow

@@ -2,7 +2,7 @@
 name: frontend-nuxt
 description: Expert Vue/Nuxt frontend developer for Nuxt.js, Vue 3, Nuxt UI, and modern web technologies with MCP integration (subagent of IT Leader)
 mode: subagent
-color: #3b82f6
+color: "#3b82f6"
 permission:
   edit: allow
   webfetch: allow

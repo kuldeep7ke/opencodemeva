@@ -2,7 +2,7 @@
 name: laravel
 description: Laravel backend engineer for REST API, Service/Repository, JWT, MySQL/PostgreSQL (subagent of IT Leader)
 mode: subagent
-color: #f97316
+color: "#f97316"
 permission:
   edit: allow
   webfetch: allow

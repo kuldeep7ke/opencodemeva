@@ -2,7 +2,7 @@
 name: docs-lookup
 description: Documentation lookup specialist — fetches current library and API documentation via MCP with code examples
 mode: subagent
-color: #4F52B0
+color: "#4F52B0"
 permission:
   edit: allow
   webfetch: allow

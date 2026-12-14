@@ -2,7 +2,7 @@
 name: python
 description: Python developer for Django, FastAPI, data science, and ML engineering
 mode: subagent
-color: #3776AB
+color: "#3776AB"
 permission:
   edit: allow
   webfetch: allow

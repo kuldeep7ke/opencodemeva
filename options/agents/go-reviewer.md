@@ -2,7 +2,7 @@
 name: go-reviewer
 description: Go code review specialist — reviews Go code for error handling, concurrency, idiomatic patterns, and security
 mode: subagent
-color: #0088AA
+color: "#0088AA"
 permission:
   edit: allow
   webfetch: allow

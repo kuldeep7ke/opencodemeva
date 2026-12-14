@@ -2,7 +2,7 @@
 name: php-reviewer
 description: PHP/Laravel code review specialist — reviews PHP code for PSR standards, Laravel patterns, Eloquent, and security
 mode: subagent
-color: #777BB4
+color: "#777BB4"
 permission:
   edit: allow
   webfetch: allow

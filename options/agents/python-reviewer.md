@@ -2,7 +2,7 @@
 name: python-reviewer
 description: Python code review specialist — reviews Python code for type safety, PEP 8, Django/FastAPI patterns, and security
 mode: subagent
-color: #306998
+color: "#306998"
 permission:
   edit: allow
   webfetch: allow

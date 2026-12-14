@@ -2,7 +2,7 @@
 name: reviewer
 description: Code Reviewer & QA Engineer specializing in code quality, security audit, testing strategy, and verification (subagent of IT Leader)
 mode: subagent
-color: #ef4444
+color: "#ef4444"
 permission:
   edit: allow
   webfetch: allow

@@ -2,7 +2,7 @@
 name: seo
 description: SEO Specialist specializing in meta tags, structured data, Core Web Vitals, and content optimization (subagent of IT Leader)
 mode: subagent
-color: #65a30d
+color: "#65a30d"
 permission:
   edit: allow
   webfetch: allow
