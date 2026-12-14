@@ -69,8 +69,12 @@ jobs:
           if [ "${{ matrix.channel }}" = "1.x" ]; then
             TAG=v1.19.6
           else
-            TAG=$(curl -fsS https://api.github.com/repos/anomalyco/opencode/releases/latest \
-              | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).tag_name')
+            # Resolve "latest" from the web redirect, not the API: unauthenticated
+            # api.github.com calls from shared runner IPs rate-limit (403), which
+            # failed this step before the pack was ever loaded.
+            TAG=$(curl -fsSL -o /dev/null -w '%{url_effective}' \
+              https://github.com/anomalyco/opencode/releases/latest | sed 's:.*/::')
+            test -n "$TAG"
           fi
           curl -fsSL "https://github.com/anomalyco/opencode/releases/download/${TAG}/opencode-linux-x64.tar.gz" -o /tmp/oc.tar.gz
           mkdir -p /tmp/oc
