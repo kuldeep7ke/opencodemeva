@@ -308,8 +308,13 @@ real binary.
 `scripts/update-check.mjs` tracks upstream versions of opencode and every
 bundled MCP server. The GitHub Actions workflow `.github/workflows/update-watch.yml`
 runs it weekly (and on `workflow_dispatch`); when something new is available it
-refreshes `scripts/update-state.json` and opens/updates an "Update watch" issue.
-When everything is caught up it closes the issue automatically.
+opens or updates an "Update watch" issue, and when a check itself fails it files
+that as an issue too rather than exiting red quietly. When everything is caught
+up it closes the issue automatically.
+
+Refreshing the baseline is deliberately not automated: `scripts/update-state.json`
+means "last version this bundle was verified against", so only a person who has
+updated the bundle and re-run the gates can say that honestly.
 
 ```bash
 npm run update:check   # show latest versions vs the baseline (exit 0 ok / 1 updates)
